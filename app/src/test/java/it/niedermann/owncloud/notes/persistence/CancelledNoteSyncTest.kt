@@ -6,6 +6,7 @@
  */
 package it.niedermann.owncloud.notes.persistence
 
+import android.content.Context
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import it.niedermann.owncloud.notes.persistence.entity.Account
@@ -38,11 +39,11 @@ class CancelledNoteSyncTest {
     @Before
     fun setUp() {
         database = Room.inMemoryDatabaseBuilder(
-            ApplicationProvider.getApplicationContext(),
+            ApplicationProvider.getApplicationContext<Context>(),
             NotesDatabase::class.java
         ).allowMainThreadQueries().build()
-        database.accountDao().insert(Account("https://example.com", "user", "user@example.com", null, Capabilities()))
-        accountId = database.accountDao().getAccountByName("user@example.com").id
+        database.accountDao.insert(Account("https://example.com", "user", "user@example.com", null, Capabilities()))
+        accountId = database.accountDao.getAccountByName("user@example.com").id
     }
 
     @After
@@ -52,30 +53,30 @@ class CancelledNoteSyncTest {
 
     @Test
     fun syncResultDoesNotClearCancelledNoteStatus() {
-        val noteId = database.noteDao().addNote(createNote(LOCAL_EDITED))
-        database.noteDao().updateStatus(noteId, LOCAL_DELETED)
-        database.noteDao().updateRemoteId(noteId, REMOTE_NOTE_ID)
+        val noteId = database.noteDao.addNote(createNote(LOCAL_EDITED))
+        database.noteDao.updateStatus(noteId, LOCAL_DELETED)
+        database.noteDao.updateRemoteId(noteId, REMOTE_NOTE_ID)
 
-        val updatedRows = database.noteDao().updateIfNotModifiedLocallyDuringSync(
+        val updatedRows = database.noteDao.updateIfNotModifiedLocallyDuringSync(
             noteId, SYNCED_MODIFIED, "Title", false, null, "content", "excerpt", "content", "", false
         )
 
         assertEquals(0, updatedRows)
-        val note = database.noteDao().getNoteById(noteId)
+        val note = database.noteDao.getNoteById(noteId)
         assertEquals(LOCAL_DELETED, note.status)
         assertEquals(REMOTE_NOTE_ID, note.remoteId)
     }
 
     @Test
     fun syncResultUpdatesNoteThatWasNotCancelled() {
-        val noteId = database.noteDao().addNote(createNote(LOCAL_EDITED))
+        val noteId = database.noteDao.addNote(createNote(LOCAL_EDITED))
 
-        val updatedRows = database.noteDao().updateIfNotModifiedLocallyDuringSync(
+        val updatedRows = database.noteDao.updateIfNotModifiedLocallyDuringSync(
             noteId, SYNCED_MODIFIED, "Title", false, null, "content", "excerpt", "content", "", false
         )
 
         assertEquals(1, updatedRows)
-        assertEquals(VOID, database.noteDao().getNoteById(noteId).status)
+        assertEquals(VOID, database.noteDao.getNoteById(noteId).status)
     }
 
     private fun createNote(status: DBStatus) =
