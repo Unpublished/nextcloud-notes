@@ -330,17 +330,15 @@ class NoteDirectEditFragment : BaseNoteFragment(), Branded {
         }
     }
 
-    /**
-     * Gets the current content of the EditText field in the UI.
-     *
-     * @return String of the current content.
-     */
     override fun getContent(): String {
         // no way to get content from webview
         return ""
     }
 
     override fun saveNote(callback: ISyncCallback?) {
+        if (!cancellation.shouldSave()) {
+            return
+        }
         val acc = repo.getAccountByName(account.name)
         repo.scheduleSync(acc, false)
     }
