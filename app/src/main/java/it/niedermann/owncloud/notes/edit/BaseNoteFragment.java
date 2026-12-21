@@ -71,11 +71,10 @@ public abstract class BaseNoteFragment extends BrandedFragment implements Catego
     private static final String SAVEDKEY_ORIGINAL_NOTE = "original_note";
 
     private Account localAccount;
-
     protected Note note;
-    // TODO do we really need this? The reference to note is currently the same
     @Nullable
     private Note originalNote;
+    protected final NoteEditCancellation cancellation = new NoteEditCancellation();
     private int originalScrollY;
     protected NotesRepository repo;
     @Nullable
@@ -259,13 +258,11 @@ public abstract class BaseNoteFragment extends BrandedFragment implements Catego
         utils.platform.colorToolbarMenuIcon(requireContext(), item);
     }
 
-    /**
-     * Main-Menu-Handler
-     */
     @Override
     public boolean onOptionsItemSelected(MenuItem item) {
         final int itemId = item.getItemId();
         if (itemId == R.id.menu_cancel) {
+            cancellation.cancel();
             executor.submit(() -> {
                 if (originalNote == null) {
                     repo.deleteNoteAndSync(localAccount, note.getId());
@@ -409,6 +406,9 @@ public abstract class BaseNoteFragment extends BrandedFragment implements Catego
      * @param callback Observer which is called after save/synchronization
      */
     protected void saveNote(@Nullable ISyncCallback callback) {
+        if (!cancellation.shouldSave()) {
+            return;
+        }
         Log.d(TAG, "saveData()");
         if (note == null) {
             Log.e(TAG, "note is null, saveNote");
